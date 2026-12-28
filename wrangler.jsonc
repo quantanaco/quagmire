@@ -11,7 +11,6 @@
     { "name": "SITE_LIMIT", "namespace_id": "7302", "simple": { "limit": 600, "period": 60 } },
     { "name": "SIGNIN_LIMIT", "namespace_id": "7303", "simple": { "limit": 5, "period": 60 } }
   ],
-  "triggers": { "crons": ["17 3 * * *"] },
-  // Self-hosting needs only the OWNER_KEY secret. The variables below are for running it as a public service.
-  "vars": { "BASE_PATH": "", "TRAP_HOST": "", "MAIL_FROM": "", "DELAY_MS": "1500" }
+  "triggers": { "crons": ["17 3 * * *"] }
+  // Optional settings have defaults in src/index.ts. Add "vars" here only to run it as a public service (see README).
 }

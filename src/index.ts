@@ -31,8 +31,12 @@ async function decoy(req: Request, env: AppEnv, ctx: ExecutionContext, id: strin
   return response;
 }
 
+/** Optional settings live here, not in wrangler.jsonc, so the deploy page asks only for the password. */
+const DEFAULTS = { BASE_PATH: '', TRAP_HOST: '', MAIL_FROM: '', DELAY_MS: '1500' };
+
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, raw, ctx) {
+    const env = { ...DEFAULTS, ...raw };
     const url = new URL(req.url), split = env.TRAP_HOST !== '', onTrap = split && url.hostname === env.TRAP_HOST;
     try {
       if (!split || onTrap) {
@@ -49,4 +53,4 @@ export default {
     }
   },
   async scheduled(_c, env) { await db.cleanUp(env.DB, Date.now()); },
-} satisfies ExportedHandler<AppEnv>;
+} satisfies ExportedHandler<Settings>;

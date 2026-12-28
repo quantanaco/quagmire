@@ -20,5 +20,15 @@
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_KEY": {
+        "description": "**Choose your dashboard password.** Type 20 characters or more and save it: you need it to open Quagmire."
+      },
+      "DB": {
+        "description": "Where Quagmire keeps its records. Leave this as it is."
+      }
+    }
   }
 }

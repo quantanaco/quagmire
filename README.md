@@ -57,7 +57,7 @@ Details, limits of the test and how to repeat it: [docs/benchmark.md](docs/bench
 
 ```
 npm install
-cp .dev.vars.example .dev.vars
+cp .dev.vars.example .dev.vars   # then type an OWNER_KEY of 20 characters or more
 npm run dev      # http://localhost:8787
 npm test
 ```

@@ -163,5 +163,17 @@ describe('self-hosted', () => {
     expect(await (await call(`${APP}/robots.txt`, {}, e)).text()).toContain('Disallow: /s/');
     expect(await (await post(`${APP}/site/${id}/practice`, {}, c, {}, e)).text()).toContain('WHAT TO DO NOW');
   });
+  it('refuses the example key that was once published, and a missing key', async () => {
+    const k = 'choose-a-long-password-of-20-or-more-characters';
+    for (const OWNER_KEY of [k, undefined, '']) {
+      const r = await post(`${APP}/start`, { key: OWNER_KEY || 'anything' }, '', {}, { ...solo(), OWNER_KEY });
+      expect(r.status).toBe(500); expect(r.headers.get('set-cookie')).toBeNull();
+    }
+  });
+  it('works with no optional settings at all', async () => {
+    const { BASE_PATH, TRAP_HOST, MAIL_FROM, DELAY_MS, ...bare } = solo();
+    expect((await call(`${APP}/start`, {}, bare as AppEnv)).status).toBe(200);
+    expect((await call(`${APP}/s/0000000000/backups/`, {}, bare as AppEnv)).status).toBe(404);
+  });
   it('refuses a short key', async () => { expect((await post(`${APP}/start`, { key: 'short' }, '', {}, { ...solo(), OWNER_KEY: 'short' })).status).toBe(500); });
 });

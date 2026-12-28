@@ -8,6 +8,8 @@ import { snippet } from './trap';
 import { copyScript, note, page } from './ui';
 
 const COOKIE = 'quagmire';
+/** Printed in an early version of this repo, so never accepted as a password. */
+const EXAMPLE_KEY = 'choose-a-long-password-of-20-or-more-characters';
 const redirect = (to: string, cookie?: string) => new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) } });
 const emailOk = (e: string) => e.length <= 254 && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(e);
 
@@ -42,7 +44,8 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
   const url = new URL(req.url), b = env.BASE_PATH, path = url.pathname.slice(b.length) || '/', post = req.method === 'POST';
   if (!post && req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
   if (post && req.headers.get('origin') !== url.origin) return new Response('Please go back and try again from the page itself.', { status: 403 });
-  const solo = !!env.OWNER_KEY, form = post ? await req.formData() : new FormData();
+  const solo = !!env.OWNER_KEY || !env.EMAIL, // no key and no email: ask for the key, never open up
+     form = post ? await req.formData() : new FormData();
   const field = (k: string) => { const v = form.get(k); return typeof v === 'string' ? v.trim().slice(0, 2000) : ''; };
   const cookie = (t: string, age: number) => `${COOKIE}=${t}; Path=${b || '/'}; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
   const limited = async (key: string) => !(await env.SIGNIN_LIMIT.limit({ key })).success;
@@ -61,7 +64,7 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
     if (!post) return say();
     if (await limited(`ip:${ip}`)) return say(note('bad', 'Too many tries. Please wait a minute.'), 429);
     if (solo) {
-      if (env.OWNER_KEY!.length < 20) return say(note('bad', 'OWNER_KEY must have at least 20 characters. Change it in your Cloudflare settings.'), 500);
+      if ((env.OWNER_KEY ?? '').length < 20 || env.OWNER_KEY === EXAMPLE_KEY) return say(note('bad', 'Your OWNER_KEY is missing, too short or the published example. Choose your own, 20 characters or more, in your Cloudflare settings.'), 500);
       if (!same(field('key'), env.OWNER_KEY!)) return say(note('bad', 'That key is not right.'), 401);
       return redirect(`${b}/sites`, cookie(await db.startSession(env.DB, await db.ownerFor(env.DB, 'owner', now), now), 30 * 86400));
     }
