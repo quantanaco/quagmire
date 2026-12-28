@@ -6,7 +6,7 @@ export interface Hit { level: Level; trap: TrapName; depth: number }
 export interface Caught { response: Response; hit: Hit | null }
 interface Ctx { secret: string; site: string; root: string; now: number }
 
-const headers = (type: string) => ({ 'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' });
+const headers = (type: string) => ({ 'content-type': type, 'cache-control': 'no-store, no-transform', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' });
 const html = (status: number, title: string, body: string) =>
   new Response(`<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>${title}</title></head><body><h1>${title}</h1>${body}</body></html>`, { status, headers: headers('text/html; charset=utf-8') });
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
