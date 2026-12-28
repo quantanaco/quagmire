@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quagmire",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  "d1_databases": [{ "binding": "DB", "database_name": "quagmire", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "ratelimits": [
+    { "name": "IP_LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },
+    { "name": "SITE_LIMIT", "namespace_id": "7302", "simple": { "limit": 600, "period": 60 } },
+    { "name": "SIGNIN_LIMIT", "namespace_id": "7303", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  // Self-hosting needs only the OWNER_KEY secret. The variables below are for running it as a public service.
+  "vars": { "BASE_PATH": "", "TRAP_HOST": "", "MAIL_FROM": "", "DELAY_MS": "1500" }
+}
