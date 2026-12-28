@@ -64,7 +64,7 @@ npm test
 
 One Cloudflare Worker and one D1 database, with no runtime dependencies. Design notes: [docs/design.md](docs/design.md).
 
-To run it as a service for other people, leave `OWNER_KEY` unset, add the `EMAIL` binding, and set `MAIL_FROM`, `TRAP_HOST` (a separate host for the decoys), `APP_ORIGIN`, and the `TURNSTILE_SITEKEY` and `TURNSTILE_SECRET` pair.
+To run it as a service for other people, leave `OWNER_KEY` unset, add the `EMAIL` binding, and set `MAIL_FROM`, `TRAP_HOST` (a separate host for the decoys), `APP_ORIGIN`, `OPERATOR` (who runs it, for the privacy page), and the `TURNSTILE_SITEKEY` and `TURNSTILE_SECRET` pair. `BRAND_LOGO` is optional.
 
 ## Thanks
 

@@ -14,6 +14,9 @@ export function story(v: Pick<Visit, 'level' | 'trap'>) {
 }
 export const levelName = ['', 'Looked', 'Followed', 'Used'];
 
+/** A visitor chooses its own program name, so keep anything that mail apps would turn into a link out of the alert. */
+export const plainName = (s: string) => s.replace(/[^\w .\/;()+-]/g, '').replace(/\/\/+/g, ' ').replace(/([a-z])\.(?=[a-z])/gi, '$1[.]').slice(0, 80).trim();
+
 const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 export function alertText(s: Site, v: Visit, link: string, practice = false) {
@@ -38,7 +41,7 @@ Address: ${v.ip}
 Network: ${v.network || 'unknown'} (${v.country || 'unknown country'})
 Time: ${when(v.last)}
 How far: level ${v.level} of 3, ${levelName[v.level]}
-Program name it gave: ${v.agent || 'none'}
+Program name it gave: ${plainName(v.agent) || 'none'}
 
 See everything: ${link}
 

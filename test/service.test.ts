@@ -117,6 +117,23 @@ describe('hosts and safety', () => {
     for (const webhook of ['http://a.com/x', 'https://127.0.0.1/', 'https://localhost/', 'https://a.com:8443/'])
       expect((await post(`${APP}/quagmire/site/${s.id}/settings`, { webhook, allow: '' }, s.cookie)).headers.get('location')).toContain('badhook');
   });
+  it('odd names in the address or form do not break a page', async () => {
+    const s = await setup();
+    expect((await call(`${APP}/quagmire/site/${s.id}/setup?with=constructor&m=constructor`, { headers: { cookie: s.cookie } })).status).toBe(200);
+    await post(`${APP}/quagmire/site/${s.id}/builder`, { builder: 'toString' }, s.cookie);
+    expect((await db.site(env.DB, s.id))!.builder).toBe('wix');
+  });
+  it('a visitor cannot plant a link in the alert email', async () => {
+    const s = await setup(), ip = '203.0.113.90', root = `${TRAP}/s/${s.id}`, h = { 'user-agent': 'Urgent: log in at https://evil.example.com/x www.bad.com' };
+    const t = id24.exec(await (await call(`${root}/backups/`, { ip, headers: h })).text())![0];
+    await call(`${root}/archive/${t}/`, { ip, headers: h });
+    expect(mail).toHaveLength(1); expect(mail[0]!.text).not.toMatch(/https:\/\/evil|evil\.example|www\.bad|bad\.com/);
+  });
+  it('switching IPv6 addresses inside one network does not dodge the limit', async () => {
+    const s = await setup(); let last = 200;
+    for (let i = 0; i < 70; i++) last = (await call(`${TRAP}/s/${s.id}/backups/`, { ip: `2001:db8:5:6::${i.toString(16)}` })).status;
+    expect(last).toBe(429);
+  });
   it('escapes what a visitor sends', async () => {
     const s = await setup(), ip = '203.0.113.70';
     await call(`${TRAP}/s/${s.id}/backups/`, { ip, headers: { 'user-agent': '<script>alert(1)</script>' } });

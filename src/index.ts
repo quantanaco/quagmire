@@ -6,9 +6,12 @@ import { trap } from './trap';
 const robots = (rule: string) => new Response(`User-agent: *\nDisallow: ${rule}\n`, { headers: { 'content-type': 'text/plain', 'x-robots-tag': 'noindex' } });
 const missing = () => new Response('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex' } });
 
+/** One IPv6 customer owns a whole /64, so limit by that. */
+export const network = (ip: string) => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+
 async function decoy(req: Request, env: AppEnv, ctx: ExecutionContext, id: string, rest: string, appOrigin: string): Promise<Response> {
   const url = new URL(req.url), ip = req.headers.get('cf-connecting-ip') ?? 'local', now = Date.now();
-  const [a, b] = await Promise.all([env.IP_LIMIT.limit({ key: ip }), env.SITE_LIMIT.limit({ key: id })]);
+  const [a, b] = await Promise.all([env.IP_LIMIT.limit({ key: network(ip) }), env.SITE_LIMIT.limit({ key: id })]);
   if (!a.success || !b.success) return new Response('Too many requests', { status: 429, headers: { 'retry-after': '60', 'x-robots-tag': 'noindex' } });
   const s = await db.site(env.DB, id);
   if (!s) return missing();

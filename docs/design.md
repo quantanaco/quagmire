@@ -43,7 +43,7 @@ Endless folders, account token, leaked settings file, buried lead. Leads carry a
 Limits per IP and per site before any database write. IP addresses kept 30 days. Request bodies, cookies and login headers are never stored; the program name (User-Agent) is. State-changing requests need a matching Origin. Trap host serves `Disallow: /` and noindex.
 
 ## Known limits
-An agent that never reads the home page source, or that recognises the pattern, will not be caught. A trap is an alarm; it does not fix a weakness.
+An agent that never reads the home page source, or that recognises the pattern, will not be caught. A trap is an alarm; it does not fix a weakness. The site id is visible in the page source, so someone could set off false alerts on purpose, up to the daily limit.
 
 ## Proof before launch
 Automated tests; ordinary browser, Googlebot-style and link-collecting crawlers must never reach level 2; at least one real AI agent run, with the result published whether or not it is caught.

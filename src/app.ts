@@ -29,7 +29,7 @@ function webhookOk(u: string): boolean {
 
 function siteHead(b: string, s: Site, tab: string, msg: string) {
   const t = (id: string, name: string) => `<a href="${b}/site/${s.id}${id}"${tab === id ? ' aria-current="page"' : ''}>${name}</a>`;
-  return `<h1>${esc(s.domain)}</h1><nav class="tabs" aria-label="Site">${t('', 'Visitors')}${t('/setup', 'Setup')}${t('/settings', 'Settings')}</nav>${checks[msg] ?? ''}`;
+  return `<h1>${esc(s.domain)}</h1><nav class="tabs" aria-label="Site">${t('', 'Visitors')}${t('/setup', 'Setup')}${t('/settings', 'Settings')}</nav>${Object.hasOwn(checks, msg) ? checks[msg] : ''}`;
 }
 
 function visitRow(v: Visit) {
@@ -48,7 +48,7 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
   const limited = async (key: string) => !(await env.SIGNIN_LIMIT.limit({ key })).success;
   const ip = req.headers.get('cf-connecting-ip') ?? 'local';
 
-  if (path === '/privacy') return page(env, { title: 'Privacy', body: privacy(solo) });
+  if (path === '/privacy') return page(env, { title: 'Privacy', body: privacy(solo, env.OPERATOR) });
 
   const token = /(?:^|;\s*)quagmire=([0-9a-f]{64})/.exec(req.headers.get('cookie') ?? '')?.[1];
   const me = token ? await db.session(env.DB, token, now) : null;
@@ -106,7 +106,7 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
     let msg = '';
     if (post) {
       const domain = cleanDomain(field('domain'));
-      const builder = field('builder') in guides ? field('builder') : 'other';
+      const builder = Object.hasOwn(guides, field('builder')) ? field('builder') : 'other';
       const have = list.find(s => s.domain === domain);
       if (have) return redirect(`${b}/site/${have.id}/setup`);
       if (!domain) msg = note('bad', 'That website address does not look right. Try something like myshop.com.au.');
@@ -143,7 +143,7 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
       return redirect(`${at}/setup?m=${(r.email || r.webhook) && r.webhook !== false ? 'sent' : 'notsent'}`);
     }
     if (tab === '/builder') {
-      if (field('builder') in guides) await env.DB.prepare('UPDATE sites SET builder=? WHERE id=?').bind(field('builder'), s.id).run();
+      if (Object.hasOwn(guides, field('builder'))) await env.DB.prepare('UPDATE sites SET builder=? WHERE id=?').bind(field('builder'), s.id).run();
       return redirect(`${at}/setup`);
     }
     if (tab === '/settings') {
@@ -161,7 +161,7 @@ export async function app(req: Request, env: AppEnv, trapOrigin: string, now = D
   }
 
   if (tab === '/setup') {
-    const pick = url.searchParams.get('with') ?? s.builder, key = pick in guides ? pick : 'other', g = guides[key]!, code = snippet(root, s.id);
+    const pick = url.searchParams.get('with') ?? s.builder, key = Object.hasOwn(guides, pick) ? pick : 'other', g = guides[key]!, code = snippet(root, s.id);
     const mail = `Hi,\n\nCould you please add this code to every page of ${s.domain}, just before </body>?\n\n${code}\n\nIt shows nothing to visitors and runs no script. It is a decoy that warns me when an automated attacker looks around. Nothing on the site needs to change.\n\nThank you`;
     return show('Setup', `${siteHead(b, s, '/setup', msg)}
 <h2>1. Copy this code</h2><p>Visitors never see it. It adds no links and runs nothing on your site.</p><pre id="code">${esc(code)}</pre><div class="row"><button id="copy" type="button">Copy the code</button></div>
@@ -194,7 +194,7 @@ async function human(env: AppEnv, token: string, ip: string): Promise<boolean> {
   } catch { return false; }
 }
 
-const privacy = (solo: boolean) => `<h1>Privacy</h1><p>${solo ? 'This copy of Quagmire is run by the person who installed it. The data stays in their own Cloudflare account.' : 'Quagmire is run by Quantana. We collect as little as the alarm needs.'}</p>
+const privacy = (solo: boolean, operator = 'the owner of this website') => `<h1>Privacy</h1><p>${solo ? 'This copy of Quagmire is run by the person who installed it. The data stays in their own Cloudflare account.' : `This service is run by ${esc(operator)}. We collect as little as the alarm needs.`}</p>
 <h2>If you own a website</h2><p>We keep your ${solo ? '' : 'email address, '}website address and settings until you delete them. You can delete a website or your account at any time from your dashboard. One cookie keeps you signed in. There is no tracking and no advertising.</p>
 <h2>If you visited a decoy</h2><p>We record your IP address, its network and country, the program name you sent, the time, and which decoys you opened. We never store what you typed or sent. We share this with the owner of the website and delete it after ${db.KEEP_DAYS} days.</p>
 <h2>Ordinary visitors</h2><p>The code on a protected website loads nothing and sends us nothing. If you never open a decoy address, we never learn that you visited.</p>`;
